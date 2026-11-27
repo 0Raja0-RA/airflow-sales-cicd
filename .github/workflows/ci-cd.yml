@@ -1,0 +1,78 @@
+name: CI-CD-DAG
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dag-deployment-main
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Lint and unit test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install development tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Black format check
+        run: black --check .
+
+      - name: Flake8 lint
+        run: flake8 .
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+
+  deploy:
+    name: Deploy DAG to Docker target
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout validated commit
+        uses: actions/checkout@v4
+
+      - name: Initialize Airflow database
+        run: docker compose run --rm airflow-init
+
+      - name: Deploy release
+        run: >
+          docker compose run --rm -e GITHUB_SHA -e GITHUB_RUN_ID
+          deployer scripts/deploy.sh
+
+      - name: Verify deployed files
+        run: |
+          docker compose run --rm deployer -c '
+            set -e
+            test -s /opt/data-cluster/current/dags/sales_daily_dag.py
+            test -s /opt/data-cluster/current/src/sales_transform.py
+            test -s /opt/data-cluster/current/data/sales.csv
+            readlink -f /opt/data-cluster/current'
+
+      - name: Test DAG run
+        run: >
+          docker compose run --rm deployer -c
+          "airflow dags test sales_daily_summary 2026-10-01"
+
+      - name: Clean up
+        if: always()
+        run: docker compose down -v
