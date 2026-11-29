@@ -10,7 +10,7 @@ DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "sales.csv"
 
 @dag(
     dag_id="sales_daily_summary",
-    description="Ringkasan transaksi dan omzet harian dari data/sales.csv",
+    description="Ringkasan transaksi dan omzet harian dari data/sales.csv (v2)",
     schedule="@daily",
     start_date=pendulum.datetime(2026, 10, 1, tz="Asia/Jakarta"),
     catchup=False,
