@@ -38,3 +38,10 @@ def summarize_sales(rows):
 def total_revenue(rows):
     """Menghitung total omzet seluruh baris."""
     return sum(row["quantity"] * row["unit_price"] for row in rows)
+
+
+def average_transaction_value(rows):
+    """Menghitung rata-rata nilai transaksi; bernilai 0 jika data kosong."""
+    if not rows:
+        return 0
+    return total_revenue(rows) / len(rows)

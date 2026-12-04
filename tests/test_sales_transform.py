@@ -4,7 +4,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.sales_transform import load_sales, summarize_sales, total_revenue
+from src.sales_transform import (
+    average_transaction_value,
+    load_sales,
+    summarize_sales,
+    total_revenue,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -35,6 +40,12 @@ class TestSalesTransform(unittest.TestCase):
             )
             with self.assertRaises(ValueError):
                 load_sales(csv_path)
+
+    def test_average_transaction_value(self):
+        self.assertEqual(average_transaction_value(self.rows), 43875)
+
+    def test_average_of_empty_rows_is_zero(self):
+        self.assertEqual(average_transaction_value([]), 0)
 
 
 if __name__ == "__main__":
